@@ -1,0 +1,48 @@
+# OAuth credentials and local tokens
+client.json
+credentials.json
+token.pickle
+token_download.pickle
+*.pickle
+
+# Runtime checkpoints, manifests, and reports
+.upload_checkpoint.pkl
+.download_checkpoint.pkl
+download_manifest.json
+download_report.json
+config.json
+*.part
+
+# Local test fixtures and scratch files
+live_test_fixture/
+live_drive_test_setup.json
+sample/
+upload_ui.py
+UI_README.md
+FIX_OAUTH_ERROR.md
+test_setup.sh
+.python-version
+
+# Python caches and environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# Tooling and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+site/node_modules/
+site/dist/
+
+# OS files
+.DS_Store
+Thumbs.db
