@@ -18,8 +18,13 @@ def _strip_remainder(args: list[str]) -> list[str]:
     return args
 
 
-def _print_doctor() -> int:
-    checks = []
+def doctor_checks() -> list[tuple[str, bool, str]]:
+    """Collect environment/auth checks as (label, ok, detail) tuples.
+
+    Shared by the ``doctor`` command and the interactive TUI so both surface
+    an identical view of the local setup.
+    """
+    checks: list[tuple[str, bool, str]] = []
     checks.append(("Python", True, sys.version.split()[0]))
     checks.append(("Platform", True, platform.platform()))
     checks.append(("Config dir", True, str(config_root().resolve())))
@@ -33,20 +38,29 @@ def _print_doctor() -> int:
     download_token = Path(config_path("token_download.pickle"))
     checks.append(("Download token", download_token.exists(), str(download_token.resolve())))
 
+    return checks
+
+
+def _print_doctor() -> int:
+    checks = doctor_checks()
+
     print("Drive Shuttle doctor")
     print("=" * 40)
     for label, ok, detail in checks:
         mark = "OK" if ok else "MISSING"
         print(f"{label:18} {mark:8} {detail}")
 
+    status = {label: ok for label, ok, _ in checks}
+    detail = {label: value for label, _, value in checks}
+
     print("\nSuggested next steps:")
-    if not client_json.exists():
-        print(f"- Put your Google OAuth desktop credentials in {client_json}")
-    if not upload_token.exists():
+    if not status.get("OAuth client file"):
+        print(f"- Put your Google OAuth desktop credentials in {detail.get('OAuth client file')}")
+    if not status.get("Upload token"):
         print("- Run `drive-shuttle upload ...` once to complete upload OAuth")
-    if not download_token.exists():
+    if not status.get("Download token"):
         print("- Run `drive-shuttle backup ...` once to complete backup OAuth")
-    if client_json.exists() and upload_token.exists() and download_token.exists():
+    if status.get("OAuth client file") and status.get("Upload token") and status.get("Download token"):
         print("- Your local auth files are in place")
         print("- Start with `drive-shuttle upload-web` or `drive-shuttle backup-web`")
 
@@ -78,6 +92,11 @@ def _run_upload_web(args: argparse.Namespace) -> int:
     module = importlib.import_module("upload_web")
     module.main()
     return 0
+
+
+def _run_tui(args: argparse.Namespace) -> int:
+    module = importlib.import_module("drive_shuttle_tui")
+    return int(module.main() or 0)
 
 
 def _run_backup_web(args: argparse.Namespace) -> int:
@@ -117,6 +136,9 @@ def build_parser() -> argparse.ArgumentParser:
     backup_web.add_argument("--port", type=int, help="Port for the backup dashboard")
     backup_web.add_argument("--destination", help="Default backup destination shown in the dashboard")
     backup_web.set_defaults(func=_run_backup_web)
+
+    tui = subparsers.add_parser("tui", help="Launch the interactive terminal interface")
+    tui.set_defaults(func=_run_tui)
 
     doctor = subparsers.add_parser("doctor", help="Check local setup and auth files")
     doctor.set_defaults(func=lambda args: _print_doctor())
