@@ -181,6 +181,20 @@ drive-shuttle upload-web
 drive-shuttle backup-web
 ```
 
+### Interactive terminal UI
+
+Prefer to drive everything from one menu instead of remembering subcommands? Launch the
+interactive terminal interface:
+
+```bash
+drive-shuttle tui
+```
+
+It opens a keyboard-driven menu that runs the setup doctor, starts the upload or backup
+dashboards, forwards arbitrary arguments to the raw CLIs, and shows where your auth/config
+files are resolved from. It renders with [`rich`](https://github.com/Textualize/rich) when
+available and falls back to a plain-text menu otherwise, so it works even on a bare install.
+
 You can also forward arguments directly to the CLIs:
 
 ```bash

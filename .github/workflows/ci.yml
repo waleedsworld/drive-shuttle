@@ -23,7 +23,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Compile core entrypoints
-        run: python -m py_compile upload_to_drive.py download_from_drive.py upload_web.py download_web.py
+        run: python -m py_compile upload_to_drive.py download_from_drive.py upload_web.py download_web.py drive_shuttle_cli.py drive_shuttle_tui.py
 
       - name: Run runtime safety tests
         run: python -m unittest discover -s tests
