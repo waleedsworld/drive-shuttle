@@ -72,6 +72,14 @@ On macOS, the installer uses Homebrew to fill in missing `git` or `python3`. On 
 
 ## A Quick Look
 
+The unified CLI in action — `drive-shuttle --help` followed by `drive-shuttle doctor`, which sanity-checks your Python, platform, and local auth files before any transfer:
+
+![Drive Shuttle CLI session](assets/cli-demo.gif)
+
+The same session as a still, if the animation is not playing:
+
+![Drive Shuttle CLI help and doctor output](assets/cli-demo.png)
+
 Download dashboard during a normal run:
 
 ![Download dashboard running](docs/assets/download-ui-running.png)
