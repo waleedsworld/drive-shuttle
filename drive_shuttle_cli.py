@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import os
 import platform
 import sys
 from pathlib import Path
-from drive_shuttle_config import config_path, config_root, resolve_client_file
+from drive_shuttle_config import __version__, config_path, config_root, resolve_client_file
 
 
 def _strip_remainder(args: list[str]) -> list[str]:
@@ -18,38 +19,85 @@ def _strip_remainder(args: list[str]) -> list[str]:
     return args
 
 
-def _print_doctor() -> int:
-    checks = []
-    checks.append(("Python", True, sys.version.split()[0]))
-    checks.append(("Platform", True, platform.platform()))
-    checks.append(("Config dir", True, str(config_root().resolve())))
+def _collect_doctor_checks() -> list[dict]:
+    """Gather the doctor diagnostics as structured records.
 
+    Each record carries a stable ``key`` (for machine consumers), a human
+    ``label``, an ``ok`` flag, whether the check is ``required`` for the auth
+    flows to work, and a free-form ``detail`` string. Keeping this separate
+    from rendering lets the same data drive both the text and JSON views.
+    """
     client_json = Path(resolve_client_file("client.json"))
-    checks.append(("OAuth client file", client_json.exists(), str(client_json.resolve())))
-
     upload_token = Path(config_path("token.pickle"))
-    checks.append(("Upload token", upload_token.exists(), str(upload_token.resolve())))
-
     download_token = Path(config_path("token_download.pickle"))
-    checks.append(("Download token", download_token.exists(), str(download_token.resolve())))
 
-    print("Drive Shuttle doctor")
-    print("=" * 40)
-    for label, ok, detail in checks:
-        mark = "OK" if ok else "MISSING"
-        print(f"{label:18} {mark:8} {detail}")
+    return [
+        {"key": "python", "label": "Python", "ok": True, "required": False,
+         "detail": sys.version.split()[0]},
+        {"key": "platform", "label": "Platform", "ok": True, "required": False,
+         "detail": platform.platform()},
+        {"key": "config_dir", "label": "Config dir", "ok": True, "required": False,
+         "detail": str(config_root().resolve())},
+        {"key": "oauth_client", "label": "OAuth client file", "ok": client_json.exists(),
+         "required": True, "detail": str(client_json.resolve())},
+        {"key": "upload_token", "label": "Upload token", "ok": upload_token.exists(),
+         "required": False, "detail": str(upload_token.resolve())},
+        {"key": "download_token", "label": "Download token", "ok": download_token.exists(),
+         "required": False, "detail": str(download_token.resolve())},
+    ]
 
-    print("\nSuggested next steps:")
-    if not client_json.exists():
-        print(f"- Put your Google OAuth desktop credentials in {client_json}")
-    if not upload_token.exists():
-        print("- Run `drive-shuttle upload ...` once to complete upload OAuth")
-    if not download_token.exists():
-        print("- Run `drive-shuttle backup ...` once to complete backup OAuth")
-    if client_json.exists() and upload_token.exists() and download_token.exists():
-        print("- Your local auth files are in place")
-        print("- Start with `drive-shuttle upload-web` or `drive-shuttle backup-web`")
 
+def _doctor_next_steps(checks: list[dict]) -> list[str]:
+    """Derive actionable hints from the collected checks."""
+    by_key = {check["key"]: check for check in checks}
+    steps: list[str] = []
+    if not by_key["oauth_client"]["ok"]:
+        steps.append(
+            f"Put your Google OAuth desktop credentials in {by_key['oauth_client']['detail']}"
+        )
+    if not by_key["upload_token"]["ok"]:
+        steps.append("Run `drive-shuttle upload ...` once to complete upload OAuth")
+    if not by_key["download_token"]["ok"]:
+        steps.append("Run `drive-shuttle backup ...` once to complete backup OAuth")
+    if not steps:
+        steps.append("Your local auth files are in place")
+        steps.append("Start with `drive-shuttle upload-web` or `drive-shuttle backup-web`")
+    return steps
+
+
+def _print_doctor(as_json: bool = False, strict: bool = False) -> int:
+    """Report local setup and auth status.
+
+    With ``as_json`` the diagnostics are emitted as a single JSON object so
+    monitoring scripts can parse them. With ``strict`` the command exits
+    non-zero when any *required* check is missing, which makes it usable as a
+    readiness gate in shell pipelines and CI.
+    """
+    checks = _collect_doctor_checks()
+    steps = _doctor_next_steps(checks)
+    healthy = all(check["ok"] for check in checks if check["required"])
+
+    if as_json:
+        payload = {
+            "version": __version__,
+            "healthy": healthy,
+            "checks": checks,
+            "next_steps": steps,
+        }
+        print(json.dumps(payload, indent=2))
+    else:
+        print("Drive Shuttle doctor")
+        print("=" * 40)
+        for check in checks:
+            mark = "OK" if check["ok"] else "MISSING"
+            print(f"{check['label']:18} {mark:8} {check['detail']}")
+
+        print("\nSuggested next steps:")
+        for step in steps:
+            print(f"- {step}")
+
+    if strict and not healthy:
+        return 1
     return 0
 
 
@@ -96,6 +144,13 @@ def build_parser() -> argparse.ArgumentParser:
         prog="drive-shuttle",
         description="Resumable Google Drive upload and backup toolkit.",
     )
+    # Top-level --version so `drive-shuttle --version` works without a
+    # subcommand, mirroring the standalone `version` subcommand below.
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"drive-shuttle {__version__}",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     upload = subparsers.add_parser("upload", help="Run the upload CLI")
@@ -119,7 +174,16 @@ def build_parser() -> argparse.ArgumentParser:
     backup_web.set_defaults(func=_run_backup_web)
 
     doctor = subparsers.add_parser("doctor", help="Check local setup and auth files")
-    doctor.set_defaults(func=lambda args: _print_doctor())
+    doctor.add_argument("--json", action="store_true", help="Emit diagnostics as JSON")
+    doctor.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero when a required check (OAuth client file) is missing",
+    )
+    doctor.set_defaults(func=lambda args: _print_doctor(as_json=args.json, strict=args.strict))
+
+    version = subparsers.add_parser("version", help="Print the drive-shuttle version")
+    version.set_defaults(func=lambda args: (print(f"drive-shuttle {__version__}") or 0))
 
     return parser
 

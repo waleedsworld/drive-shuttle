@@ -7,6 +7,11 @@ import os
 from pathlib import Path
 
 
+# Single source of truth for the toolkit version. Surfaced by the CLI via
+# `drive-shuttle --version` and the `version` subcommand so scripts and
+# support requests can pin the exact release in use.
+__version__ = "0.1.0"
+
 CONFIG_DIR_ENV = "DRIVE_SHUTTLE_CONFIG_DIR"
 
 
