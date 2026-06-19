@@ -188,6 +188,24 @@ drive-shuttle upload -- /path/to/local/folder --root-folder-name "Drive Shuttle 
 drive-shuttle backup -- --destination /Volumes/stuff/bk_stuff
 ```
 
+Check the installed version at any time:
+
+```bash
+drive-shuttle --version
+drive-shuttle version
+```
+
+The `doctor` command can also emit machine-readable output and act as a
+readiness gate in scripts and CI:
+
+```bash
+# JSON diagnostics for monitoring or dashboards
+drive-shuttle doctor --json
+
+# Exit non-zero when required auth files are missing
+drive-shuttle doctor --strict
+```
+
 ### Raw Python entrypoints
 
 If you are running from a checkout and want the original scripts directly, those are still available.

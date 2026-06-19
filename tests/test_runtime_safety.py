@@ -1,3 +1,4 @@
+import json
 import os
 import pickle
 import tempfile
@@ -7,7 +8,8 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from drive_shuttle_config import config_path, resolve_client_file
+import drive_shuttle_cli
+from drive_shuttle_config import __version__, config_path, resolve_client_file
 from download_from_drive import DownloadCheckpoint, GoogleDriveDownloader
 from download_web import load_persisted_stats
 from upload_to_drive import GoogleDriveUploader
@@ -117,6 +119,47 @@ class UploadConfigurationTests(unittest.TestCase):
             uploader = GoogleDriveUploader(tmpdir, root_folder_name="My Backup Root")
             self.assertEqual(uploader.root_folder_name, "My Backup Root")
             self.assertIsNone(uploader.destination_folder_id)
+
+
+class DoctorDiagnosticsTests(unittest.TestCase):
+    def test_json_output_is_parseable_and_reports_unhealthy_without_client(self):
+        with tempfile.TemporaryDirectory() as tmpdir, temporary_cwd(tmpdir):
+            with mock.patch.dict(os.environ, {"DRIVE_SHUTTLE_CONFIG_DIR": tmpdir}, clear=False):
+                buffer = StringIO()
+                with redirect_stdout(buffer):
+                    exit_code = drive_shuttle_cli._print_doctor(as_json=True)
+
+            payload = json.loads(buffer.getvalue())
+            self.assertEqual(exit_code, 0)
+            self.assertFalse(payload["healthy"])
+            self.assertEqual(payload["version"], __version__)
+            keys = {check["key"] for check in payload["checks"]}
+            self.assertIn("oauth_client", keys)
+            self.assertTrue(payload["next_steps"])
+
+    def test_strict_exits_nonzero_when_required_check_missing(self):
+        with tempfile.TemporaryDirectory() as tmpdir, temporary_cwd(tmpdir):
+            with mock.patch.dict(os.environ, {"DRIVE_SHUTTLE_CONFIG_DIR": tmpdir}, clear=False):
+                with redirect_stdout(StringIO()):
+                    exit_code = drive_shuttle_cli._print_doctor(strict=True)
+            self.assertEqual(exit_code, 1)
+
+    def test_strict_passes_when_oauth_client_present(self):
+        with tempfile.TemporaryDirectory() as tmpdir, temporary_cwd(tmpdir):
+            (Path(tmpdir) / "client.json").write_text("{}", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"DRIVE_SHUTTLE_CONFIG_DIR": tmpdir}, clear=False):
+                with redirect_stdout(StringIO()):
+                    exit_code = drive_shuttle_cli._print_doctor(strict=True)
+            self.assertEqual(exit_code, 0)
+
+
+class VersionCommandTests(unittest.TestCase):
+    def test_version_subcommand_prints_version(self):
+        buffer = StringIO()
+        with redirect_stdout(buffer):
+            exit_code = drive_shuttle_cli.main(["version"])
+        self.assertEqual(exit_code, 0)
+        self.assertIn(__version__, buffer.getvalue())
 
 
 if __name__ == "__main__":
