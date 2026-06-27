@@ -261,7 +261,12 @@ function App() {
           <div className="media-grid">
             {interfaceCards.map((card) => (
               <article className="media-card" key={card.title}>
-                <img src={card.image} alt={card.alt} />
+                <img
+                  src={card.image}
+                  alt={card.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div className="media-copy">
                   <h3>{card.title}</h3>
                   <p>{card.body}</p>
