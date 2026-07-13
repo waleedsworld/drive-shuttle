@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${DRIVE_SHUTTLE_REPO_URL:-https://github.com/beginnerslvl/drive-shuttle.git}"
+REPO_URL="${DRIVE_SHUTTLE_REPO_URL:-https://github.com/waleedsworld/drive-shuttle.git}"
 INSTALL_ROOT="${DRIVE_SHUTTLE_HOME:-$HOME/.local/share/drive-shuttle}"
 BIN_DIR="${DRIVE_SHUTTLE_BIN_DIR:-$HOME/.local/bin}"
 SRC_DIR="$INSTALL_ROOT/src"
