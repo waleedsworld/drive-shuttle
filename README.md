@@ -1,6 +1,6 @@
 # Drive Shuttle
 
-[![CI](https://github.com/beginnerslvl/drive-shuttle/actions/workflows/ci.yml/badge.svg)](https://github.com/beginnerslvl/drive-shuttle/actions/workflows/ci.yml)
+[![CI](https://github.com/waleedsworld/drive-shuttle/actions/workflows/ci.yml/badge.svg)](https://github.com/waleedsworld/drive-shuttle/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Move large folders between your computer and Google Drive without playing roulette with long-running transfers.
@@ -19,7 +19,19 @@ Drive Shuttle gives you:
 
 ![Download dashboard demo](docs/assets/download-ui-demo.gif)
 
-Project site: [beginnerslvl.github.io/drive-shuttle](https://beginnerslvl.github.io/drive-shuttle/)
+**Live demo:** deploying soon. In the meantime, the landing page lives in [`site/`](site) and runs locally with one `npm run dev`.
+
+### The landing page (light and dark)
+
+The project site ships with a proper light/dark toggle that remembers your choice, so it looks at home whichever way your OS leans.
+
+| Light | Dark |
+| --- | --- |
+| ![Drive Shuttle landing page, light theme](docs/media/site-light-desktop.png) | ![Drive Shuttle landing page, dark theme](docs/media/site-dark-desktop.png) |
+
+It is fully responsive down to phone widths, too:
+
+![Drive Shuttle landing page on mobile](docs/media/site-mobile.png)
 
 ## The Easiest Way To Use It
 
@@ -28,7 +40,7 @@ Most people do not need to think about the individual Python files.
 1. Install it:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/beginnerslvl/drive-shuttle/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waleedsworld/drive-shuttle/main/scripts/install.sh | bash
 ```
 
 2. Put your Google OAuth desktop credentials here:
