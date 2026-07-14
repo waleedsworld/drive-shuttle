@@ -19,7 +19,7 @@
             border-radius: 12px; margin-bottom: 20px;
         }
         .header h1 { font-size: 2em; color: #00d4ff; }
-        .header p { color: #888; margin-top: 5px; }
+        .header p { color: #a2a8c8; margin-top: 5px; }
 
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
         @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
@@ -32,7 +32,7 @@
 
         .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #2a2a4a; }
         .stat-row:last-child { border-bottom: none; }
-        .stat-label { color: #888; }
+        .stat-label { color: #a2a8c8; }
         .stat-value { font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
 
         .controls { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -41,6 +41,10 @@
             padding: 10px 14px; border-radius: 6px; font-size: 14px;
         }
         .controls input:focus { outline: none; border-color: #00d4ff; }
+        :where(button, input, select, a):focus-visible {
+            outline: 2px solid #00d4ff;
+            outline-offset: 2px;
+        }
 
         button {
             padding: 10px 20px; border: none; border-radius: 6px;
@@ -127,7 +131,18 @@
             font-family: monospace; font-size: 0.85em; white-space: pre-wrap;
         }
 
-        .no-files { text-align: center; padding: 30px; color: #555; font-style: italic; }
+        .no-files { text-align: center; padding: 30px; color: #9aa0c4; font-style: italic; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                transition-duration: 0.001ms !important;
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -139,29 +154,29 @@
 
         <div class="card" style="margin-bottom:15px;">
             <div class="controls">
-                <input type="text" id="sourcePath" value="/Volumes/SourceDrive" style="min-width:280px; flex:1;" title="Source path">
-                <input type="text" id="destinationFolderId" placeholder="Optional Drive folder ID" style="min-width:220px; flex:1;" title="Destination folder ID">
-                <input type="text" id="rootFolderName" value="Drive Shuttle Uploads" style="min-width:220px; flex:1;" title="Managed root folder name">
-                <input type="text" id="recoveryFolderName" value="recovery" style="width:160px;" title="Recovery folder name">
-                <input type="number" id="workers" min="1" max="15" value="8" style="width:80px;" title="Workers">
-                <button class="btn-start" id="startBtn" onclick="startUpload()">▶ Start</button>
-                <button class="btn-start" id="recoveryBtn" onclick="startRecoveryUpload()" style="background:linear-gradient(135deg,#ff9800,#f57c00);">📁 Recovery</button>
-                <button class="btn-pause" id="pauseBtn" onclick="pauseUpload()" disabled>⏸ Pause</button>
-                <button class="btn-resume" id="resumeBtn" onclick="resumeUpload()" disabled>▶ Resume</button>
-                <button class="btn-refresh" onclick="refreshStats()">🔄 Refresh</button>
+                <input type="text" id="sourcePath" value="/Volumes/SourceDrive" style="min-width:280px; flex:1;" title="Source path" aria-label="Source path">
+                <input type="text" id="destinationFolderId" placeholder="Optional Drive folder ID" style="min-width:220px; flex:1;" title="Destination folder ID" aria-label="Destination folder ID">
+                <input type="text" id="rootFolderName" value="Drive Shuttle Uploads" style="min-width:220px; flex:1;" title="Managed root folder name" aria-label="Managed root folder name">
+                <input type="text" id="recoveryFolderName" value="recovery" style="width:160px;" title="Recovery folder name" aria-label="Recovery folder name">
+                <input type="number" id="workers" min="1" max="15" value="8" style="width:80px;" title="Workers" aria-label="Number of upload workers">
+                <button type="button" class="btn-start" id="startBtn" onclick="startUpload()">▶ Start</button>
+                <button type="button" class="btn-start" id="recoveryBtn" onclick="startRecoveryUpload()" style="background:linear-gradient(135deg,#ff9800,#f57c00);">📁 Recovery</button>
+                <button type="button" class="btn-pause" id="pauseBtn" onclick="pauseUpload()" disabled>⏸ Pause</button>
+                <button type="button" class="btn-resume" id="resumeBtn" onclick="resumeUpload()" disabled>▶ Resume</button>
+                <button type="button" class="btn-refresh" onclick="refreshStats()">🔄 Refresh</button>
                 <div style="flex:1;"></div>
-                <span id="statusBadge" class="status-badge status-stopped">STOPPED</span>
+                <span id="statusBadge" class="status-badge status-stopped" role="status" aria-live="polite" aria-label="Job status: Stopped">STOPPED</span>
             </div>
         </div>
 
-        <div id="errorBox" class="error-box" style="display:none;"></div>
+        <div id="errorBox" class="error-box" style="display:none;" role="status" aria-live="polite"></div>
 
         <div class="card progress-section">
             <div class="progress-header">
                 <span class="progress-pct" id="progressPct">0.0%</span>
-                <span style="color:#888;" id="fileCount">0 / 0 files</span>
+                <span style="color:#a2a8c8;" id="fileCount">0 / 0 files</span>
             </div>
-            <div class="progress-bar-bg">
+            <div class="progress-bar-bg" id="progressBar" role="progressbar" aria-label="Overall upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
             </div>
             <div class="progress-detail">
@@ -266,6 +281,7 @@
 
             document.getElementById('progressPct').textContent = progress.toFixed(1) + '%';
             document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressBar').setAttribute('aria-valuenow', progress.toFixed(0));
             document.getElementById('fileCount').textContent = completed + ' / ' + totalFiles + ' files';
             document.getElementById('uploadedSize').textContent = fmt(uploadedSize) + ' / ' + fmt(totalSize);
             document.getElementById('speedDisplay').textContent = fmt(s.current_speed || 0) + '/s';
@@ -299,6 +315,7 @@
             } else {
                 badge.textContent = '⏹ STOPPED'; badge.className = 'status-badge status-stopped';
             }
+            badge.setAttribute('aria-label', 'Job status: ' + badge.textContent.replace(/[^\w ]/g, '').trim());
 
             isUploading = s.is_running;
             document.getElementById('startBtn').disabled = isUploading;

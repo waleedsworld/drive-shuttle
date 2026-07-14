@@ -122,6 +122,11 @@
             box-shadow: 0 0 0 1px #8d6a2d;
         }
 
+        :where(button, input, a):focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
         button {
             appearance: none;
             border: 1px solid var(--border);
@@ -378,6 +383,17 @@
             .progress-grid { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: 1fr; }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                transition-duration: 0.001ms !important;
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -389,7 +405,7 @@
                     <div class="meta">Source: <span id="sourceDisplay">entire My Drive</span></div>
                     <div class="meta">Destination: <span id="destination">./drive-shuttle-backup</span></div>
                 </div>
-                <div id="statusChip" class="status-chip status-stopped">Stopped</div>
+                <div id="statusChip" class="status-chip status-stopped" role="status" aria-live="polite" aria-label="Job status: Stopped">Stopped</div>
             </div>
             <div class="config-grid">
                 <div class="field">
@@ -402,23 +418,23 @@
                 </div>
             </div>
             <div class="controls">
-                <button class="btn-primary" id="startBtn" onclick="startDownload()">Start Backup</button>
-                <button class="btn-warning" id="pauseBtn" onclick="pauseJob()" disabled>Pause</button>
-                <button id="resumeBtn" onclick="resumeJob()" disabled>Resume</button>
-                <button id="verifyBtn" onclick="verifyOnly()">Verify Only</button>
-                <button id="manifestBtn" onclick="rebuildManifest()">Rebuild Manifest</button>
-                <button onclick="refreshStats()">Refresh</button>
+                <button type="button" class="btn-primary" id="startBtn" onclick="startDownload()">Start Backup</button>
+                <button type="button" class="btn-warning" id="pauseBtn" onclick="pauseJob()" disabled>Pause</button>
+                <button type="button" id="resumeBtn" onclick="resumeJob()" disabled>Resume</button>
+                <button type="button" id="verifyBtn" onclick="verifyOnly()">Verify Only</button>
+                <button type="button" id="manifestBtn" onclick="rebuildManifest()">Rebuild Manifest</button>
+                <button type="button" onclick="refreshStats()">Refresh</button>
             </div>
         </section>
 
-        <div id="messageBox" class="message"></div>
+        <div id="messageBox" class="message" role="status" aria-live="polite"></div>
 
         <section class="panel progress-panel">
             <div class="progress-top">
                 <div class="progress-value" id="progressPct">0.0%</div>
                 <div class="progress-meta" id="phaseText">Idle</div>
             </div>
-            <div class="bar">
+            <div class="bar" id="progressBar" role="progressbar" aria-label="Overall backup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="bar-fill" id="progressFill"></div>
             </div>
             <div class="progress-grid">
@@ -590,6 +606,7 @@
                 chip.textContent = 'Stopped';
                 chip.className = 'status-chip status-stopped';
             }
+            chip.setAttribute('aria-label', `Job status: ${chip.textContent}`);
         }
 
         function renderFiles(files) {
@@ -644,6 +661,7 @@
             document.getElementById('progressPct').textContent = `${progress.toFixed(1)}%`;
             document.getElementById('phaseText').textContent = `Mode: ${stats.mode || 'idle'} · Phase: ${stats.phase || 'idle'}`;
             document.getElementById('progressFill').style.width = `${progress}%`;
+            document.getElementById('progressBar').setAttribute('aria-valuenow', progress.toFixed(0));
             document.getElementById('bytesLine').textContent = `${formatBytes(downloadedSize)} / ${formatBytes(totalSize)}`;
             document.getElementById('speedLine').textContent = `${formatBytes(stats.current_speed || 0)}/s`;
             document.getElementById('etaLine').textContent = `ETA: ${formatTime(stats.eta)}`;
