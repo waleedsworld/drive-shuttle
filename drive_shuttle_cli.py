@@ -47,6 +47,19 @@ def _collect_doctor_checks() -> list[dict]:
     ]
 
 
+def doctor_checks() -> list[tuple[str, bool, str]]:
+    """Return the doctor diagnostics as ``(label, ok, detail)`` tuples.
+
+    A thin compatibility view over :func:`_collect_doctor_checks` so the
+    interactive TUI and other simple consumers can render an identical
+    snapshot of the local setup without depending on the richer dict schema.
+    """
+    return [
+        (check["label"], check["ok"], check["detail"])
+        for check in _collect_doctor_checks()
+    ]
+
+
 def _doctor_next_steps(checks: list[dict]) -> list[str]:
     """Derive actionable hints from the collected checks."""
     by_key = {check["key"]: check for check in checks}
@@ -128,6 +141,11 @@ def _run_upload_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_tui(args: argparse.Namespace) -> int:
+    module = importlib.import_module("drive_shuttle_tui")
+    return int(module.main() or 0)
+
+
 def _run_backup_web(args: argparse.Namespace) -> int:
     if args.port is not None:
         os.environ["DOWNLOAD_WEB_PORT"] = str(args.port)
@@ -172,6 +190,9 @@ def build_parser() -> argparse.ArgumentParser:
     backup_web.add_argument("--port", type=int, help="Port for the backup dashboard")
     backup_web.add_argument("--destination", help="Default backup destination shown in the dashboard")
     backup_web.set_defaults(func=_run_backup_web)
+
+    tui = subparsers.add_parser("tui", help="Launch the interactive terminal interface")
+    tui.set_defaults(func=_run_tui)
 
     doctor = subparsers.add_parser("doctor", help="Check local setup and auth files")
     doctor.add_argument("--json", action="store_true", help="Emit diagnostics as JSON")
