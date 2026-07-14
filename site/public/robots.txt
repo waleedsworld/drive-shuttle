@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://waleedsworld.github.io/drive-shuttle/sitemap.xml
