@@ -1,15 +1,17 @@
+import { useEffect, useState } from "react";
+
 const installCards = [
   {
     title: "macOS",
     note: "Uses Homebrew to fill in Git or Python when they are missing, then installs a dedicated `drive-shuttle` launcher.",
     command:
-      "curl -fsSL https://raw.githubusercontent.com/beginnerslvl/drive-shuttle/main/scripts/install.sh | bash",
+      "curl -fsSL https://raw.githubusercontent.com/waleedsworld/drive-shuttle/main/scripts/install.sh | bash",
   },
   {
     title: "Linux",
     note: "Handles the common package-manager path for apt, dnf, and pacman before creating the local install.",
     command:
-      "curl -fsSL https://raw.githubusercontent.com/beginnerslvl/drive-shuttle/main/scripts/install.sh | bash",
+      "curl -fsSL https://raw.githubusercontent.com/waleedsworld/drive-shuttle/main/scripts/install.sh | bash",
   },
 ];
 
@@ -81,6 +83,8 @@ const developerSteps = [
   "cd site && npm install && npm run build",
 ];
 
+const REPO_URL = "https://github.com/waleedsworld/drive-shuttle";
+
 function CodeBlock({ children }) {
   return (
     <pre className="code-block">
@@ -89,23 +93,68 @@ function CodeBlock({ children }) {
   );
 }
 
+function getInitialTheme() {
+  if (typeof window === "undefined") return "system";
+  const stored = window.localStorage.getItem("drive-shuttle-theme");
+  return stored === "light" || stored === "dark" ? stored : "system";
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "system") {
+      root.removeAttribute("data-theme");
+      window.localStorage.removeItem("drive-shuttle-theme");
+    } else {
+      root.setAttribute("data-theme", theme);
+      window.localStorage.setItem("drive-shuttle-theme", theme);
+    }
+  }, [theme]);
+
+  const prefersDark =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = theme === "dark" || (theme === "system" && prefersDark);
+
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+    >
+      {isDark ? "☀️" : "\u{1F319}"}
+    </button>
+  );
+}
+
 function App() {
   return (
     <div className="page-shell">
+      <a className="skip-link" href="#top">
+        Skip to content
+      </a>
       <header className="topbar">
         <a className="brand" href="#top">
           Drive Shuttle
         </a>
-        <nav className="nav">
-          <a href="#install">Install</a>
-          <a href="#use">Use it</a>
-          <a href="#interfaces">Interfaces</a>
-          <a href="#safety">Safety</a>
-          <a href="#developers">Developers</a>
-          <a href="https://github.com/beginnerslvl/drive-shuttle" target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-        </nav>
+        <div className="topbar-actions">
+          <nav className="nav" aria-label="Primary">
+            <a href="#install">Install</a>
+            <a href="#use">Use it</a>
+            <a href="#interfaces">Interfaces</a>
+            <a href="#safety">Safety</a>
+            <a href="#developers">Developers</a>
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </nav>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main id="top" className="layout">
@@ -124,7 +173,7 @@ function App() {
               <a className="button button-primary" href="#install">
                 Start with the installer
               </a>
-              <a className="button button-secondary" href="https://github.com/beginnerslvl/drive-shuttle" target="_blank" rel="noreferrer">
+              <a className="button button-secondary" href="https://github.com/waleedsworld/drive-shuttle" target="_blank" rel="noreferrer">
                 Browse the code
               </a>
             </div>
@@ -269,6 +318,23 @@ site/`}</CodeBlock>
           </div>
         </section>
       </main>
+
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <span>Drive Shuttle — boring, dependable Google Drive transfers. MIT licensed.</span>
+          <nav className="footer-links" aria-label="Footer">
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+            <a href={`${REPO_URL}/blob/main/README.md`} target="_blank" rel="noreferrer">
+              Docs
+            </a>
+            <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+              License
+            </a>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -8,6 +8,15 @@
       name="description"
       content="Resumable Google Drive upload and backup tools with verification, checkpoints, and web dashboards."
     />
+    <script>
+      // Apply the saved theme before paint to avoid a flash of the wrong palette.
+      try {
+        var t = localStorage.getItem("drive-shuttle-theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
